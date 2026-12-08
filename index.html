@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwantowy Świat — Dane naukowe o mechanice kwantowej (OpenAlex API)</title>
+    <style>
+        :root {
+            --bg-dark: #070b14;
+            --bg-elevated: #0e1626;
+            --bg-card: rgba(17, 27, 46, 0.85);
+            --border: rgba(125, 211, 252, 0.16);
+            --border-strong: rgba(56, 189, 248, 0.45);
+            --text-main: #eef4ff;
+            --text-muted: #9fb0cc;
+            --accent-cyan: #38bdf8;
+            --accent-violet: #a855f7;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #fb7185;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+            --transition: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        header.topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            background: rgba(7, 11, 20, 0.86);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .topbar-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-weight: 750;
+            font-size: 1.05rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .brand-orb {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #7dd3fc, #38bdf8 45%, #7e22ce 100%);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+        }
+
+        .api-pill {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #a7f3d0;
+            white-space: nowrap;
+        }
+
+        .hero {
+            padding: 2.5rem 1.25rem 1.75rem;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.16), transparent 48%),
+                radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.16), transparent 50%),
+                var(--bg-dark);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 0.6rem;
+            font-size: clamp(1.85rem, 4.4vw, 3rem);
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+        }
+
+        .gradient-text {
+            background: linear-gradient(120deg, #7dd3fc, #38bdf8 45%, #c084fc 85%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--text-muted);
+            max-width: 68ch;
+        }
+
+        main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 1.75rem 1.25rem 4rem;
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.35rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            margin: 0 0 0.85rem;
+            font-size: 1.18rem;
+        }
+
+        /* Filtry */
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.9rem;
+            align-items: end;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .field label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        select,
+        input[type="text"],
+        input[type="number"] {
+            background: rgba(7, 11, 20, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            padding: 0.6rem 0.8rem;
+            color: var(--text-main);
+            font-size: 0.92rem;
+            outline: none;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+        }
+
+        .checkbox-field {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            min-height: 40px;
+            padding: 0.35rem 0;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .checkbox-field input {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.65rem 1.05rem;
+            border-radius: 10px;
+            font-weight: 650;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+            color: #04101c;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        /* Komunikaty o stanie / błędach */
+        .status-banner {
+            display: none;
+            padding: 0.95rem 1.1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.93rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .status-banner.visible {
+            display: flex;
+        }
+
+        .status-loading {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
+        }
+
+        .status-error {
+            background: rgba(251, 113, 133, 0.14);
+            border: 1px solid rgba(251, 113, 133, 0.42);
+            color: #fecdd3;
+        }
+
+        .status-info {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.38);
+            color: #fde68a;
+        }
+
+        /* Kafelki metryk */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+
+        .kpi {
+            background: rgba(7, 11, 20, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1rem;
+        }
+
+        .kpi span {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .kpi strong {
+            display: block;
+            margin-top: 0.2rem;
+            font-size: 1.35rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent-cyan);
+        }
+
+        /* Wykres SVG */
+        .chart-wrap {
+            background: #080d18;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            overflow-x: auto;
+        }
+
+        svg#year-chart {
+            display: block;
+            width: 100%;
+            min-width: 520px;
+            height: auto;
+        }
+
+        /* Tabela publikacji */
+        .table-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .table-controls-right {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 640px;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.9rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+            vertical-align: top;
+        }
+
+        th {
+            background: rgba(7, 11, 20, 0.85);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+        }
+
+        tr:hover td {
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .oa-badge {
+            display: inline-block;
+            padding: 0.18rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 650;
+        }
+
+        .oa-yes {
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .oa-no {
+            background: rgba(148, 163, 184, 0.14);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        a.paper-link {
+            color: #7dd3fc;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        a.paper-link:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            background: var(--bg-elevated);
+            padding: 1.5rem 1.25rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.86rem;
+        }
+
+        @media (max-width: 860px) {
+            .filters-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .filters-grid,
+            .kpi-row {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="#top" class="brand">
+                <span class="brand-orb" aria-hidden="true"></span>
+                <span>Kwantowy Świat · Dane</span>
+            </a>
+            <span class="api-pill">OpenAlex API · Bez klucza</span>
+        </div>
+    </header>
+
+    <section class="hero" id="top">
+        <div class="hero-inner">
+            <h1>Badania nad <span class="gradient-text">mechaniką kwantową</span> w danych otwartych</h1>
+            <p>
+                Aplikacja pobiera na żywo dane o publikacjach naukowych z publicznego katalogu OpenAlex,
+                rysuje wykres liczby publikacji w kolejnych latach oraz prezentuje listę artykułów z filtrowaniem i obsługą błędów.
+            </p>
+        </div>
+    </section>
+
+    <main>
+        <!-- Filtry zapytania API -->
+        <section class="card" aria-label="Filtry danych">
+            <h2>Filtry zapytania</h2>
+            <form class="filters-grid" id="filters-form">
+                <div class="field">
+                    <label for="subtopic-select">Obszar mechaniki kwantowej</label>
+                    <select id="subtopic-select">
+                        <option value="quantum mechanics" selected>Mechanika kwantowa (ogólnie)</option>
+                        <option value="quantum entanglement">Splątanie kwantowe (entanglement)</option>
+                        <option value="quantum tunneling">Tunelowanie kwantowe (tunneling)</option>
+                        <option value="qubit quantum computing">Kubity i obliczenia kwantowe</option>
+                        <option value="wave function schrodinger">Funkcja falowa i równanie Schrödingera</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="from-year-input">Rok publikacji od</label>
+                    <input id="from-year-input" type="number" min="1950" max="2026" value="2018">
+                </div>
+
+                <div class="field">
+                    <label class="checkbox-field" for="oa-only-checkbox">
+                        <input id="oa-only-checkbox" type="checkbox">
+                        <span>Tylko publikacje Open Access</span>
+                    </label>
+                </div>
+
+                <div class="field">
+                    <button type="submit" class="btn btn-primary" id="fetch-btn">Pobierz dane</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Komunikaty ładowania / błędów -->
+        <div class="status-banner status-loading" id="status-banner" role="status" aria-live="polite">
+            <span id="status-message">Ładowanie danych z OpenAlex API...</span>
+            <button type="button" class="btn btn-primary" id="retry-btn" style="display:none; padding:0.42rem 0.85rem;">Spróbuj ponownie</button>
+        </div>
+
+        <!-- Podsumowanie liczbowe -->
+        <section class="kpi-row" aria-label="Podsumowanie statystyk">
+            <div class="kpi">
+                <span>Łączna liczba pasujących prac</span>
+                <strong id="kpi-total">—</strong>
+            </div>
+            <div class="kpi">
+                <span>Pobrane rekordy w tabeli</span>
+                <strong id="kpi-loaded">—</strong>
+            </div>
+            <div class="kpi">
+                <span>Najwięcej prac w roku</span>
+                <strong id="kpi-peak-year">—</strong>
+            </div>
+        </section>
+
+        <!-- Wykres słupkowy SVG -->
+        <section class="card" aria-label="Wykres publikacji w latach">
+            <h2>Liczba publikacji w kolejnych latach</h2>
+            <div class="chart-wrap">
+                <svg id="year-chart" viewBox="0 0 820 310" role="img" aria-label="Wykres słupkowy liczby publikacji w poszczególnych latach">
+                    <g id="chart-content"></g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Tabela publikacji -->
+        <section class="card" aria-label="Tabela publikacji naukowych">
+            <div class="table-toolbar">
+                <h2 style="margin:0;">Wybrane publikacje naukowe</h2>
+                <div class="table-controls-right">
+                    <input type="text" id="table-filter-input" placeholder="Filtruj tytuł lub autora..." aria-label="Filtruj widoczną tabelę" style="width:210px;">
+                    <select id="sort-select" aria-label="Sortowanie tabeli" style="width:190px;">
+                        <option value="cited_by_count:desc">Najwięcej cytowań</option>
+                        <option value="publication_year:desc">Najnowsze publikacje</option>
+                        <option value="title:asc">Tytuł (A–Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:46%;">Tytuł publikacji</th>
+                            <th style="width:22%;">Autorzy</th>
+                            <th style="width:9%;">Rok</th>
+                            <th style="width:11%;">Cytowania</th>
+                            <th style="width:12%;">Dostęp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="works-tbody">
+                        <tr>
+                            <td colspan="5" style="color:var(--text-muted); text-align:center; padding:1.5rem;">
+                                Oczekiwanie na dane...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Źródło danych: otwarte API <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" style="color:var(--accent-cyan);">OpenAlex</a> (bez klucza API, bezpośrednio w przeglądarce).
+    </footer>
+
+    <script>
+        "use strict";
+
+        const API_BASE = "https://api.openalex.org/works";
+        const REQUEST_TIMEOUT_MS = 10000;
+
+        const formEl = document.getElementById("filters-form");
+        const subtopicEl = document.getElementById("subtopic-select");
+        const fromYearEl = document.getElementById("from-year-input");
+        const oaOnlyEl = document.getElementById("oa-only-checkbox");
+        const fetchBtn = document.getElementById("fetch-btn");
+
+        const statusBannerEl = document.getElementById("status-banner");
+        const statusMsgEl = document.getElementById("status-message");
+        const retryBtnEl = document.getElementById("retry-btn");
+
+        const kpiTotalEl = document.getElementById("kpi-total");
+        const kpiLoadedEl = document.getElementById("kpi-loaded");
+        const kpiPeakYearEl = document.getElementById("kpi-peak-year");
+        const chartContentEl = document.getElementById("chart-content");
+
+        const worksTbodyEl = document.getElementById("works-tbody");
+        const tableFilterEl = document.getElementById("table-filter-input");
+        const sortSelectEl = document.getElementById("sort-select");
+
+        let currentWorks = [];
+        let activeController = null;
+
+        function setStatus(mode, text, showRetry = false) {
+            statusBannerEl.className = "status-banner visible";
+            if (mode === "loading") statusBannerEl.classList.add("status-loading");
+            else if (mode === "error") statusBannerEl.classList.add("status-error");
+            else if (mode === "info") statusBannerEl.classList.add("status-info");
+
+            statusMsgEl.textContent = text;
+            retryBtnEl.style.display = showRetry ? "inline-flex" : "none";
+        }
+
+        function hideStatus() {
+            statusBannerEl.className = "status-banner";
+        }
+
+        function buildApiUrl(groupByYear = false) {
+            const query = encodeURIComponent(subtopicEl.value.trim() || "quantum mechanics");
+            const yearRaw = parseInt(fromYearEl.value, 10);
+            const fromYear = Number.isFinite(yearRaw) ? Math.min(2026, Math.max(1950, yearRaw)) : 2018;
+            fromYearEl.value = String(fromYear);
+
+            const filters = [`from_publication_date:${fromYear}-01-01`];
+            if (oaOnlyEl.checked) {
+                filters.push("is_oa:true");
+            }
+
+            const params = new URLSearchParams({
+                search: decodeURIComponent(query),
+                filter: filters.join(",")
+            });
+
+            if (groupByYear) {
+                params.set("group_by", "publication_year");
+            } else {
+                params.set("per-page", "25");
+                params.set("sort", sortSelectEl.value);
+                params.set("select", "id,title,publication_year,cited_by_count,authorships,open_access,doi");
+            }
+
+            return `${API_BASE}?${params.toString()}`;
+        }
+
+        async function fetchJsonWithTimeout(url, externalSignal) {
+            const timeoutController = new AbortController();
+            const timer = setTimeout(() => timeoutController.abort(), REQUEST_TIMEOUT_MS);
+
+            const onAbort = () => timeoutController.abort();
+            if (externalSignal) externalSignal.addEventListener("abort", onAbort, { once: true });
+
+            try {
+                const res = await fetch(url, {
+                    method: "GET",
+                    headers: { Accept: "application/json" },
+                    signal: timeoutController.signal
+                });
+
+                if (!res.ok) {
+                    throw new Error(`Błąd serwera API (HTTP ${res.status} ${res.statusText || ""}).`);
+                }
+
+                return await res.json();
+            } catch (err) {
+                if (err.name === "AbortError") {
+                    throw new Error("Przekroczono czas oczekiwania na odpowiedź API lub zapytanie zostało przerwane.");
+                }
+                throw new Error(err.message || "Nie udało się pobrać danych. Sprawdź połączenie internetowe.");
+            } finally {
+                clearTimeout(timer);
+                if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+            }
+        }
+
+        function renderYearChart(groups) {
+            chartContentEl.replaceChildren();
+            const ns = "http://www.w3.org/2000/svg";
+            const add = (tag, attrs) => {
+                const el = document.createElementNS(ns, tag);
+                for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+                chartContentEl.appendChild(el);
+                return el;
+            };
+
+            const minYear = parseInt(fromYearEl.value, 10) || 2018;
+            const filtered = (Array.isArray(groups) ? groups : [])
+                .map((g) => ({ year: parseInt(g.key, 10), count: Number(g.count) || 0 }))
+                .filter((item) => Number.isFinite(item.year) && item.year >= minYear && item.year <= 2026)
+                .sort((a, b) => a.year - b.year);
+
+            if (filtered.length === 0) {
+                kpiPeakYearEl.textContent = "—";
+                const t = add("text", { x: 410, y: 155, "text-anchor": "middle", fill: "#9fb0cc", "font-size": 14 });
+                t.textContent = "Brak danych rocznych dla wybranych filtrów.";
+                return;
+            }
+
+            let peak = filtered[0];
+            for (const item of filtered) {
+                if (item.count > peak.count) peak = item;
+            }
+            kpiPeakYearEl.textContent = `${peak.year} (${peak.count.toLocaleString("pl-PL")})`;
+
+            const width = 820;
+            const height = 310;
+            const padLeft = 64;
+            const padRight = 24;
+            const padTop = 24;
+            const padBottom = 46;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+            const maxVal = Math.max(...filtered.map((d) => d.count), 1);
+
+            // Linie siatki poziome
+            for (let i = 0; i <= 4; i++) {
+                const ratio = i / 4;
+                const y = padTop + plotH * (1 - ratio);
+                const val = Math.round(maxVal * ratio);
+                add("line", {
+                    x1: padLeft, y1: y, x2: padLeft + plotW, y2: y,
+                    stroke: "rgba(148, 163, 184, 0.15)", "stroke-width": 1
+                });
+                const lbl = add("text", {
+                    x: padLeft - 10, y: y + 4, "text-anchor": "end",
+                    fill: "#9fb0cc", "font-size": 11
+                });
+                lbl.textContent = val.toLocaleString("pl-PL");
+            }
+
+            const slotW = plotW / filtered.length;
+            const barW = Math.max(8, Math.min(44, slotW * 0.62));
+
+            filtered.forEach((d, idx) => {
+                const barH = (d.count / maxVal) * plotH;
+                const x = padLeft + idx * slotW + (slotW - barW) / 2;
+                const y = padTop + plotH - barH;
+
+                add("rect", {
+                    x, y, width: barW, height: Math.max(2, barH), rx: 4,
+                    fill: d.year === peak.year ? "#a855f7" : "#38bdf8"
+                });
+
+                const yearLbl = add("text", {
+                    x: x + barW / 2, y: padTop + plotH + 18, "text-anchor": "middle",
+                    fill: "#cbd5e1", "font-size": 11
+                });
+                yearLbl.textContent = String(d.year);
+
+                if (filtered.length <= 16 || idx % 2 === 0 || d.year === peak.year) {
+                    const countLbl = add("text", {
+                        x: x + barW / 2, y: Math.max(14, y - 6), "text-anchor": "middle",
+                        fill: "#e2e8f0", "font-size": 10
+                    });
+                    countLbl.textContent = d.count >= 1000 ? `${(d.count / 1000).toFixed(1)}k` : String(d.count);
+                }
+            });
+        }
+
+        function renderTable() {
+            const phrase = tableFilterEl.value.trim().toLowerCase();
+            const sortVal = sortSelectEl.value;
+
+            const rows = currentWorks.filter((w) => {
+                if (!phrase) return true;
+                const title = (w.title || "").toLowerCase();
+                const authors = (w.authorships || []).map((a) => a.author?.display_name || "").join(" ").toLowerCase();
+                return title.includes(phrase) || authors.includes(phrase);
+            });
+
+            rows.sort((a, b) => {
+                if (sortVal === "cited_by_count:desc") {
+                    return (b.cited_by_count || 0) - (a.cited_by_count || 0);
+                }
+                if (sortVal === "publication_year:desc") {
+                    return (b.publication_year || 0) - (a.publication_year || 0);
+                }
+                return (a.title || "").localeCompare(b.title || "", "pl");
+            });
+
+            kpiLoadedEl.textContent = String(rows.length);
+
+            if (rows.length === 0) {
+                worksTbodyEl.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="color:var(--text-muted); text-align:center; padding:1.5rem;">
+                            Brak publikacji spełniających bieżące kryteria filtrowania.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            worksTbodyEl.innerHTML = rows.map((w) => {
+                const safeTitle = w.title || "Brak tytułu";
+                const url = w.doi || w.id || "#";
+                const authorsList = (w.authorships || [])
+                    .slice(0, 3)
+                    .map((a) => a.author?.display_name)
+                    .filter(Boolean);
+                const authorsText = authorsList.length > 0
+                    ? authorsList.join(", ") + ((w.authorships || []).length > 3 ? " i in." : "")
+                    : "—";
+                const year = w.publication_year || "—";
+                const citations = (w.cited_by_count ?? 0).toLocaleString("pl-PL");
+                const isOa = Boolean(w.open_access?.is_oa);
+
+                return `
+                    <tr>
+                        <td><a class="paper-link" href="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeTitle)}</a></td>
+                        <td>${escapeHtml(authorsText)}</td>
+                        <td>${year}</td>
+                        <td>${citations}</td>
+                        <td>
+                            <span class="oa-badge ${isOa ? "oa-yes" : "oa-no"}">
+                                ${isOa ? "Open Access" : "Zamknięty / inny"}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;");
+        }
+
+        async function loadQuantumData() {
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+
+            fetchBtn.disabled = true;
+            setStatus("loading", "Pobieranie rzeczywistych danych z OpenAlex API...", false);
+
+            try {
+                const worksUrl = buildApiUrl(false);
+                const groupUrl = buildApiUrl(true);
+
+                const [worksData, groupData] = await Promise.all([
+                    fetchJsonWithTimeout(worksUrl, activeController.signal),
+                    fetchJsonWithTimeout(groupUrl, activeController.signal)
+                ]);
+
+                const totalCount = Number(worksData?.meta?.count ?? 0);
+                kpiTotalEl.textContent = totalCount.toLocaleString("pl-PL");
+
+                currentWorks = Array.isArray(worksData?.results) ? worksData.results : [];
+                renderYearChart(groupData?.group_by || []);
+                renderTable();
+
+                if (currentWorks.length === 0) {
+                    setStatus("info", "API zwróciło 0 wyników dla wybranych filtrów. Spróbuj zmienić rok lub temat.", false);
+                } else {
+                    hideStatus();
+                }
+            } catch (err) {
+                if (err.message.includes("zostało przerwane")) return;
+                currentWorks = [];
+                kpiTotalEl.textContent = "—";
+                kpiLoadedEl.textContent = "0";
+                kpiPeakYearEl.textContent = "—";
+                chartContentEl.replaceChildren();
+                worksTbodyEl.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="color:#fda4af; text-align:center; padding:1.5rem;">
+                            Nie udało się załadować danych z powodu błędu API.
+                        </td>
+                    </tr>
+                `;
+                setStatus("error", err.message, true);
+            } finally {
+                fetchBtn.disabled = false;
+            }
+        }
+
+        formEl.addEventListener("submit", (e) => {
+            e.preventDefault();
+            loadQuantumData();
+        });
+
+        oaOnlyEl.addEventListener("change", loadQuantumData);
+        sortSelectEl.addEventListener("change", () => {
+            loadQuantumData();
+        });
+        tableFilterEl.addEventListener("input", renderTable);
+        retryBtnEl.addEventListener("click", loadQuantumData);
+
+        loadQuantumData();
+    </script>
+</body>
+</html>
